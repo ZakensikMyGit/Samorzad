@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tło ekranu startowego = tło aplikacji (Material 3, kolor bazowy #1565C0),
+         żeby przejście do pierwszego ekranu Fluttera nie "mrugało". -->
+    <color name="splash_background">#F9F9FF</color>
+    <!-- Tło ikony adaptacyjnej – morski z palety decyzji ("Za"). -->
+    <color name="ic_launcher_background">#00A888</color>
+</resources>
