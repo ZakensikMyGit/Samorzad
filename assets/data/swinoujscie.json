@@ -1,0 +1,180 @@
+{
+  "_meta": {
+    "schema_version": 1,
+    "note": "Dane FIKCYJNE do developmentu. Struktura 1:1 z tabelami PostgreSQL (supabase/migrations/0001_init.sql).",
+    "generated_at": "2026-12-15"
+  },
+
+  "jurisdictions": [
+    {
+      "id": "jur-swinoujscie",
+      "name": "Świnoujście",
+      "level": "municipality",
+      "teryt": "3263011",
+      "parent_id": null,
+      "is_active": true
+    }
+  ],
+
+  "bodies": [
+    {
+      "id": "body-rm-swinoujscie",
+      "jurisdiction_id": "jur-swinoujscie",
+      "name": "Rada Miasta Świnoujście",
+      "body_type": "city_council",
+      "seats": 21,
+      "bip_url": "https://bip.um.swinoujscie.pl",
+      "esesja_url": "https://swinoujscie.esesja.pl"
+    }
+  ],
+
+  "terms": [
+    {
+      "id": "term-rm-swi-2024",
+      "body_id": "body-rm-swinoujscie",
+      "name": "IX kadencja 2024–2029",
+      "start_date": "2024-05-07",
+      "end_date": null
+    }
+  ],
+
+  "parties": [
+    { "id": "club-a", "name": "Klub Radnych Przykładowy A", "short_name": "KRA", "color_hex": "#1565C0" },
+    { "id": "club-b", "name": "Klub Radnych Przykładowy B", "short_name": "KRB", "color_hex": "#E65100" }
+  ],
+
+  "persons": [
+    {
+      "id": "person-001",
+      "first_name": "Jan",
+      "last_name": "Przykładowy",
+      "photo_url": null,
+      "bio": "Fikcyjny radny do testów. Z wykształcenia inżynier budownictwa, od lat działa w radzie osiedla.",
+      "email": "jan.przykladowy@example.com",
+      "phone": null
+    },
+    {
+      "id": "person-002",
+      "first_name": "Anna",
+      "last_name": "Testowa",
+      "photo_url": null,
+      "bio": "Fikcyjna radna do testów. Nauczycielka, zaangażowana w sprawy oświaty i komunikacji miejskiej.",
+      "email": "anna.testowa@example.com",
+      "phone": "+48 600 000 000"
+    }
+  ],
+
+  "mandates": [
+    {
+      "id": "mandate-001",
+      "person_id": "person-001",
+      "term_id": "term-rm-swi-2024",
+      "party_id": "club-a",
+      "electoral_district": "Okręg nr 1",
+      "start_date": "2024-05-07",
+      "end_date": null,
+      "role": "councillor"
+    },
+    {
+      "id": "mandate-002",
+      "person_id": "person-002",
+      "term_id": "term-rm-swi-2024",
+      "party_id": "club-b",
+      "electoral_district": "Okręg nr 3",
+      "start_date": "2024-05-07",
+      "end_date": null,
+      "role": "vice_chair"
+    }
+  ],
+
+  "committees": [
+    { "id": "com-budzet", "body_id": "body-rm-swinoujscie", "term_id": "term-rm-swi-2024", "name": "Komisja Budżetu i Finansów" },
+    { "id": "com-oswiata", "body_id": "body-rm-swinoujscie", "term_id": "term-rm-swi-2024", "name": "Komisja Oświaty i Kultury" }
+  ],
+
+  "committee_memberships": [
+    { "mandate_id": "mandate-001", "committee_id": "com-budzet", "role": "chair" },
+    { "mandate_id": "mandate-002", "committee_id": "com-oswiata", "role": "member" },
+    { "mandate_id": "mandate-002", "committee_id": "com-budzet", "role": "member" }
+  ],
+
+  "asset_declarations": [
+    { "id": "decl-001", "mandate_id": "mandate-001", "year": 2024, "kind": "initial", "url": "https://bip.um.swinoujscie.pl/przyklad/oswiadczenie-001.pdf" },
+    { "id": "decl-002", "mandate_id": "mandate-001", "year": 2025, "kind": "annual",  "url": "https://bip.um.swinoujscie.pl/przyklad/oswiadczenie-002.pdf" },
+    { "id": "decl-003", "mandate_id": "mandate-002", "year": 2025, "kind": "annual",  "url": "https://bip.um.swinoujscie.pl/przyklad/oswiadczenie-003.pdf" }
+  ],
+
+  "sessions": [
+    { "id": "sess-012", "term_id": "term-rm-swi-2024", "number": "XII", "date": "2025-03-27", "source_url": "https://swinoujscie.esesja.pl/przyklad/sesja-xii" },
+    { "id": "sess-018", "term_id": "term-rm-swi-2024", "number": "XVIII", "date": "2025-09-25", "source_url": "https://swinoujscie.esesja.pl/przyklad/sesja-xviii" }
+  ],
+
+  "resolutions": [
+    {
+      "id": "res-001",
+      "body_id": "body-rm-swinoujscie",
+      "number": "XII/101/2025",
+      "title": "W sprawie zmiany budżetu miasta na rok 2025",
+      "summary": "Przesunięcie 2,4 mln zł z rezerwy ogólnej na remont nawierzchni ulic w dzielnicy Warszów.",
+      "source_url": "https://bip.um.swinoujscie.pl/przyklad/uchwala-xii-101-2025"
+    },
+    {
+      "id": "res-002",
+      "body_id": "body-rm-swinoujscie",
+      "number": null,
+      "title": "Projekt uchwały w sprawie podwyższenia opłat za strefę płatnego parkowania",
+      "summary": "Propozycja podniesienia stawki za pierwszą godzinę postoju z 4 zł do 6 zł w sezonie letnim.",
+      "source_url": "https://swinoujscie.esesja.pl/przyklad/projekt-parkowanie"
+    },
+    {
+      "id": "res-003",
+      "body_id": "body-rm-swinoujscie",
+      "number": "XVIII/170/2025",
+      "title": "W sprawie przyjęcia programu współpracy z organizacjami pozarządowymi na 2026 rok",
+      "summary": "Roczny program określający zasady i priorytety współpracy miasta z NGO, w tym konkursy grantowe.",
+      "source_url": "https://bip.um.swinoujscie.pl/przyklad/uchwala-xviii-170-2025"
+    }
+  ],
+
+  "votings": [
+    {
+      "id": "vot-001",
+      "session_id": "sess-012",
+      "resolution_id": "res-001",
+      "subject": "Głosowanie nad całością uchwały",
+      "voted_at": "2025-03-27T11:42:00+01:00",
+      "votes_for": 14, "votes_against": 5, "votes_abstain": 2, "votes_absent": 0,
+      "result": "adopted",
+      "source_url": "https://swinoujscie.esesja.pl/przyklad/glosowanie-001"
+    },
+    {
+      "id": "vot-002",
+      "session_id": "sess-012",
+      "resolution_id": "res-002",
+      "subject": "Głosowanie nad całością uchwały",
+      "voted_at": "2025-03-27T13:10:00+01:00",
+      "votes_for": 8, "votes_against": 11, "votes_abstain": 1, "votes_absent": 1,
+      "result": "rejected",
+      "source_url": "https://swinoujscie.esesja.pl/przyklad/glosowanie-002"
+    },
+    {
+      "id": "vot-003",
+      "session_id": "sess-018",
+      "resolution_id": "res-003",
+      "subject": "Głosowanie nad całością uchwały",
+      "voted_at": "2025-09-25T10:05:00+02:00",
+      "votes_for": 19, "votes_against": 0, "votes_abstain": 1, "votes_absent": 1,
+      "result": "adopted",
+      "source_url": "https://swinoujscie.esesja.pl/przyklad/glosowanie-003"
+    }
+  ],
+
+  "votes": [
+    { "voting_id": "vot-001", "mandate_id": "mandate-001", "decision": "for" },
+    { "voting_id": "vot-001", "mandate_id": "mandate-002", "decision": "against" },
+    { "voting_id": "vot-002", "mandate_id": "mandate-001", "decision": "against" },
+    { "voting_id": "vot-002", "mandate_id": "mandate-002", "decision": "absent" },
+    { "voting_id": "vot-003", "mandate_id": "mandate-001", "decision": "for" },
+    { "voting_id": "vot-003", "mandate_id": "mandate-002", "decision": "abstain" }
+  ]
+}
