@@ -40,3 +40,38 @@ String declarationKindLabel(String kind) => switch (kind) {
       'final' => 'na koniec kadencji',
       _ => kind,
     };
+
+// Polski porządek alfabetyczny. String.compareTo porównuje kody Unicode,
+// a tam „ó” (U+00F3), „ł”, „ś”, „ż” są ZA „z” – więc „Próbna” trafiłaby za
+// „Przykładowy”, a „Łukasik” na sam koniec listy.
+const _polishAlphabet = 'aąbcćdeęfghijklłmnńoóprsśtuvwxyzźż';
+
+/// Porównuje teksty według polskiego alfabetu, bez rozróżniania wielkości liter.
+/// Znaki spoza alfabetu (cyfry, łącznik w nazwiskach dwuczłonowych)
+/// idą przed literami, w kolejności Unicode.
+int comparePolish(String a, String b) {
+  final x = a.toLowerCase(), y = b.toLowerCase();
+  for (var i = 0; i < x.length && i < y.length; i++) {
+    final cmp = _polishKey(x[i]).compareTo(_polishKey(y[i]));
+    if (cmp != 0) return cmp;
+  }
+  return x.length.compareTo(y.length);
+}
+
+int _polishKey(String ch) {
+  final i = _polishAlphabet.indexOf(ch);
+  // Litery dostają wartości ponad zakresem znaków ASCII spoza alfabetu.
+  return i >= 0 ? 0x10000 + i : ch.codeUnitAt(0);
+}
+
+/// Mianownik: 1 głosowanie, 2–4 głosowania, 5–21 głosowań, 22–24 głosowania…
+/// (12–14 to wyjątek: „głosowań”).
+String votingsCount(int n) {
+  final lastTwo = n % 100, last = n % 10;
+  final form = n == 1
+      ? 'głosowanie'
+      : (last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14))
+          ? 'głosowania'
+          : 'głosowań';
+  return '$n $form';
+}

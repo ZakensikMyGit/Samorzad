@@ -61,6 +61,24 @@
       "bio": "Fikcyjna radna do testów. Nauczycielka, zaangażowana w sprawy oświaty i komunikacji miejskiej.",
       "email": "anna.testowa@example.com",
       "phone": "+48 600 000 000"
+    },
+    {
+      "id": "person-003",
+      "first_name": "Piotr",
+      "last_name": "Fikcyjny",
+      "photo_url": null,
+      "bio": "Fikcyjny radny do testów. Przedsiębiorca, interesuje się gospodarką komunalną.",
+      "email": null,
+      "phone": null
+    },
+    {
+      "id": "person-004",
+      "first_name": "Ewa",
+      "last_name": "Próbna",
+      "photo_url": null,
+      "bio": null,
+      "email": "ewa.probna@example.com",
+      "phone": null
     }
   ],
 
@@ -84,6 +102,26 @@
       "start_date": "2024-05-07",
       "end_date": null,
       "role": "vice_chair"
+    },
+    {
+      "id": "mandate-003",
+      "person_id": "person-003",
+      "term_id": "term-rm-swi-2024",
+      "party_id": "club-a",
+      "electoral_district": "Okręg nr 2",
+      "start_date": "2024-05-07",
+      "end_date": null,
+      "role": "councillor"
+    },
+    {
+      "id": "mandate-004",
+      "person_id": "person-004",
+      "term_id": "term-rm-swi-2024",
+      "party_id": "club-b",
+      "electoral_district": "Okręg nr 4",
+      "start_date": "2024-05-07",
+      "end_date": null,
+      "role": "councillor"
     }
   ],
 
@@ -95,7 +133,8 @@
   "committee_memberships": [
     { "mandate_id": "mandate-001", "committee_id": "com-budzet", "role": "chair" },
     { "mandate_id": "mandate-002", "committee_id": "com-oswiata", "role": "member" },
-    { "mandate_id": "mandate-002", "committee_id": "com-budzet", "role": "member" }
+    { "mandate_id": "mandate-002", "committee_id": "com-budzet", "role": "member" },
+    { "mandate_id": "mandate-003", "committee_id": "com-budzet", "role": "vice_chair" }
   ],
 
   "asset_declarations": [
@@ -175,6 +214,12 @@
     { "voting_id": "vot-002", "mandate_id": "mandate-001", "decision": "against" },
     { "voting_id": "vot-002", "mandate_id": "mandate-002", "decision": "absent" },
     { "voting_id": "vot-003", "mandate_id": "mandate-001", "decision": "for" },
-    { "voting_id": "vot-003", "mandate_id": "mandate-002", "decision": "abstain" }
+    { "voting_id": "vot-003", "mandate_id": "mandate-002", "decision": "abstain" },
+    { "voting_id": "vot-001", "mandate_id": "mandate-003", "decision": "for" },
+    { "voting_id": "vot-002", "mandate_id": "mandate-003", "decision": "for" },
+    { "voting_id": "vot-003", "mandate_id": "mandate-003", "decision": "for" },
+    { "voting_id": "vot-001", "mandate_id": "mandate-004", "decision": "against" },
+    { "voting_id": "vot-002", "mandate_id": "mandate-004", "decision": "against" },
+    { "voting_id": "vot-003", "mandate_id": "mandate-004", "decision": "for" }
   ]
 }

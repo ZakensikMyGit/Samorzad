@@ -4,8 +4,9 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/utils/open_url.dart';
 import '../../../data/models/models.dart';
 
-/// Rozwijany panel „Szczegóły”: biogram, komisje, kontakt, oświadczenia.
-/// Domyślnie zwinięty – najważniejsza na profilu jest historia głosowań.
+/// Zakładka „Szczegóły”: biogram, komisje, kontakt, oświadczenia.
+/// Wcześniej był to zwijany ExpansionTile; w osobnej zakładce zwijanie
+/// nic nie daje (to jedyna treść na ekranie), więc to zwykła lista.
 class DetailsPanel extends StatelessWidget {
   const DetailsPanel({super.key, required this.details});
 
@@ -16,60 +17,44 @@ class DetailsPanel extends StatelessWidget {
     final person = details.summary.person;
     final hasContact = person.email != null || person.phone != null;
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      // clipBehavior – efekt „rozlania” po kliknięciu nie wychodzi poza
-      // zaokrąglone rogi karty.
-      clipBehavior: Clip.antiAlias,
-      child: ExpansionTile(
-        leading: const Icon(Icons.info_outline),
-        title: const Text('Szczegóły'),
-        // Bez tych dwóch linii ExpansionTile rysuje własne linie podziału,
-        // które w karcie wyglądają jak błąd.
-        shape: const Border(),
-        collapsedShape: const Border(),
-        expandedCrossAxisAlignment: CrossAxisAlignment.start,
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        children: [
-          if (person.bio != null) ...[
-            const _SectionTitle('Biogram'),
-            Text(person.bio!),
-          ],
-          const _SectionTitle('Komisje'),
-          if (details.committees.isEmpty)
-            const Text('Brak danych o komisjach.')
-          else
-            // Rekord (Committee, String role) rozpakowujemy wzorcem w pętli.
-            for (final (committee, role) in details.committees)
-              _Bullet('${committee.name} – ${committeeRoleLabel(role)}'),
-          if (hasContact) ...[
-            const _SectionTitle('Kontakt'),
-            if (person.email != null)
-              _LinkRow(
-                icon: Icons.email_outlined,
-                label: person.email!,
-                url: 'mailto:${person.email}',
-              ),
-            if (person.phone != null)
-              _LinkRow(
-                icon: Icons.phone_outlined,
-                label: person.phone!,
-                // tel: nie lubi spacji – "+48 600 000 000" → "+48600000000".
-                url: 'tel:${person.phone!.replaceAll(' ', '')}',
-              ),
-          ],
-          const _SectionTitle('Oświadczenia majątkowe'),
-          if (details.declarations.isEmpty)
-            const Text('Brak opublikowanych oświadczeń.')
-          else
-            for (final d in details.declarations)
-              _LinkRow(
-                icon: Icons.picture_as_pdf_outlined,
-                label: '${d.year} – ${declarationKindLabel(d.kind)}',
-                url: d.url,
-              ),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        if (person.bio != null) ...[const _SectionTitle('Biogram'), Text(person.bio!)],
+        const _SectionTitle('Komisje'),
+        if (details.committees.isEmpty)
+          const Text('Brak danych o komisjach.')
+        else
+          // Rekord (Committee, String role) rozpakowujemy wzorcem w pętli.
+          for (final (committee, role) in details.committees)
+            _Bullet('${committee.name} – ${committeeRoleLabel(role)}'),
+        if (hasContact) ...[
+          const _SectionTitle('Kontakt'),
+          if (person.email != null)
+            _LinkRow(
+              icon: Icons.email_outlined,
+              label: person.email!,
+              url: 'mailto:${person.email}',
+            ),
+          if (person.phone != null)
+            _LinkRow(
+              icon: Icons.phone_outlined,
+              label: person.phone!,
+              // tel: nie lubi spacji – "+48 600 000 000" → "+48600000000".
+              url: 'tel:${person.phone!.replaceAll(' ', '')}',
+            ),
         ],
-      ),
+        const _SectionTitle('Oświadczenia majątkowe'),
+        if (details.declarations.isEmpty)
+          const Text('Brak opublikowanych oświadczeń.')
+        else
+          for (final d in details.declarations)
+            _LinkRow(
+              icon: Icons.picture_as_pdf_outlined,
+              label: '${d.year} – ${declarationKindLabel(d.kind)}',
+              url: d.url,
+            ),
+      ],
     );
   }
 }
@@ -128,7 +113,9 @@ class _LinkRow extends StatelessWidget {
           children: [
             Icon(icon, size: 20, color: color),
             const SizedBox(width: 12),
-            Expanded(child: Text(label, style: TextStyle(color: color))),
+            Expanded(
+              child: Text(label, style: TextStyle(color: color)),
+            ),
             Icon(Icons.open_in_new, size: 16, color: color),
           ],
         ),

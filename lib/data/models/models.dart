@@ -371,3 +371,43 @@ class VoteRecord {
   String get title => resolution?.title ?? voting.subject;
   String? get sourceUrl => voting.sourceUrl ?? resolution?.sourceUrl;
 }
+
+/// Ułamek „part z whole”. Trzymamy obie liczby, a nie sam procent,
+/// bo „100%” z 1 głosowania to co innego niż „100%” z 200 – UI pokazuje obie.
+class Ratio {
+  final int part;
+  final int whole;
+
+  const Ratio(this.part, this.whole);
+
+  /// null = nie ma z czego liczyć (np. brak porównywalnych głosowań).
+  double? get value => whole == 0 ? null : part / whole;
+}
+
+/// Statystyki radnego w wybranym zakresie dat.
+/// Definicje są celowo jawne – to aplikacja o transparentności,
+/// więc sposób liczenia też musi dać się wytłumaczyć użytkownikowi.
+class CouncillorStats {
+  /// Liczba głosowań każdego rodzaju (bez `unknown`).
+  final Map<VoteDecision, int> decisions;
+
+  /// Obecność: głosowania z decyzją inną niż „nieobecny” / wszystkie.
+  final Ratio attendance;
+
+  /// Zgodność z większością własnego klubu (bez tego radnego).
+  /// Liczone tylko gdy radny był obecny, a klub miał jednoznaczną większość.
+  final Ratio clubAlignment;
+
+  /// Zgodność z wynikiem: „za” + przyjęta albo „przeciw” + odrzucona.
+  /// „Wstrzymał się” nie wchodzi do mianownika – nie jest ani za, ani przeciw.
+  final Ratio outcomeAlignment;
+
+  const CouncillorStats({
+    required this.decisions,
+    required this.attendance,
+    required this.clubAlignment,
+    required this.outcomeAlignment,
+  });
+
+  int get total => decisions.values.fold(0, (a, b) => a + b);
+}

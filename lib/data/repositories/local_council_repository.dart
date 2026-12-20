@@ -1,3 +1,4 @@
+import '../../core/utils/formatters.dart';
 import '../datasources/local_json_datasource.dart';
 import '../models/models.dart';
 import 'council_repository.dart';
@@ -28,7 +29,11 @@ class LocalCouncilRepository implements CouncilRepository {
         .where((m) => currentTermIds.contains(m.termId) && m.isActive)
         .map((m) => _summary(db, m))
         .toList()
-      ..sort((a, b) => a.person.lastName.compareTo(b.person.lastName));
+      // Polski alfabet (nie kody Unicode); przy tym samym nazwisku – imię.
+      ..sort((a, b) {
+        final byLast = comparePolish(a.person.lastName, b.person.lastName);
+        return byLast != 0 ? byLast : comparePolish(a.person.firstName, b.person.firstName);
+      });
     return result;
   }
 
@@ -59,23 +64,103 @@ class LocalCouncilRepository implements CouncilRepository {
     required DateTime to,
   }) async {
     final db = await _ds.load();
-    final votingsById = {for (final v in db.votings) v.id: v};
     final resolutionsById = {for (final r in db.resolutions) r.id: r};
-    final toInclusive = DateTime(to.year, to.month, to.day).add(const Duration(days: 1));
 
-    final records = <VoteRecord>[];
+    final records = [
+      for (final (vote, voting) in _votesInRange(db, mandateId, from, to))
+        VoteRecord(
+          voting: voting,
+          resolution: resolutionsById[voting.resolutionId],
+          decision: vote.decision,
+        ),
+    ]..sort((a, b) => b.voting.votedAt.compareTo(a.voting.votedAt));
+    return records;
+  }
+
+  @override
+  Future<CouncillorStats> getCouncillorStats(
+    String mandateId, {
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final db = await _ds.load();
+    final mandate = db.mandates.firstWhere((m) => m.id == mandateId);
+
+    // Pozostali członkowie tego samego klubu w tej samej kadencji.
+    final clubMates = mandate.partyId == null
+        ? <String>{}
+        : db.mandates
+            .where((m) =>
+                m.id != mandateId && m.partyId == mandate.partyId && m.termId == mandate.termId)
+            .map((m) => m.id)
+            .toSet();
+
+    final decisions = <VoteDecision, int>{};
+    var present = 0, total = 0;
+    var clubAligned = 0, clubComparable = 0;
+    var outcomeAligned = 0, outcomeComparable = 0;
+
+    for (final (vote, voting) in _votesInRange(db, mandateId, from, to)) {
+      final d = vote.decision;
+      if (d == VoteDecision.unknown) continue; // brak danych ≠ nieobecność
+      total++;
+      decisions.update(d, (n) => n + 1, ifAbsent: () => 1);
+      if (d == VoteDecision.absent) continue; // dalsze wskaźniki tylko dla obecnych
+      present++;
+
+      // Zgodność z wynikiem – tylko jednoznaczne „za”/„przeciw” i znany wynik.
+      final isForOrAgainst = d == VoteDecision.forVote || d == VoteDecision.against;
+      if (isForOrAgainst && voting.result != VotingResult.unknown) {
+        outcomeComparable++;
+        final matched = (d == VoteDecision.forVote) == (voting.result == VotingResult.adopted);
+        if (matched) outcomeAligned++;
+      }
+
+      // Zgodność z klubem – większość wśród OBECNYCH kolegów z klubu.
+      final clubMajority = _majority([
+        for (final v in db.votes)
+          if (v.votingId == voting.id && clubMates.contains(v.mandateId)) v.decision,
+      ]);
+      if (clubMajority != null) {
+        clubComparable++;
+        if (clubMajority == d) clubAligned++;
+      }
+    }
+
+    return CouncillorStats(
+      decisions: decisions,
+      attendance: Ratio(present, total),
+      clubAlignment: Ratio(clubAligned, clubComparable),
+      outcomeAlignment: Ratio(outcomeAligned, outcomeComparable),
+    );
+  }
+
+  /// Głosy mandatu (z ich głosowaniem) w zakresie dat, `to` włącznie.
+  /// Wspólne dla historii i statystyk – obie MUSZĄ liczyć z tego samego zbioru.
+  Iterable<(Vote, Voting)> _votesInRange(LocalDb db, String mandateId, DateTime from, DateTime to) sync* {
+    final votingsById = {for (final v in db.votings) v.id: v};
+    final toExclusive = DateTime(to.year, to.month, to.day).add(const Duration(days: 1));
     for (final vote in db.votes.where((v) => v.mandateId == mandateId)) {
       final voting = votingsById[vote.votingId];
       if (voting == null) continue;
-      if (voting.votedAt.isBefore(from) || !voting.votedAt.isBefore(toInclusive)) continue;
-      records.add(VoteRecord(
-        voting: voting,
-        resolution: resolutionsById[voting.resolutionId],
-        decision: vote.decision,
-      ));
+      if (voting.votedAt.isBefore(from) || !voting.votedAt.isBefore(toExclusive)) continue;
+      yield (vote, voting);
     }
-    records.sort((a, b) => b.voting.votedAt.compareTo(a.voting.votedAt));
-    return records;
+  }
+
+  /// Najczęstsza decyzja wśród obecnych (za/przeciw/wstrzymał się).
+  /// null, gdy nikt nie był obecny albo jest remis – wtedy klub nie miał
+  /// jednoznacznego stanowiska i głosowania nie liczymy.
+  VoteDecision? _majority(List<VoteDecision> decisions) {
+    final counts = <VoteDecision, int>{};
+    for (final d in decisions) {
+      if (d == VoteDecision.absent || d == VoteDecision.unknown) continue;
+      counts.update(d, (n) => n + 1, ifAbsent: () => 1);
+    }
+    if (counts.isEmpty) return null;
+    final sorted = counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    if (sorted.length > 1 && sorted[0].value == sorted[1].value) return null;
+    return sorted.first.key;
   }
 
   CouncillorSummary _summary(LocalDb db, Mandate m) => CouncillorSummary(

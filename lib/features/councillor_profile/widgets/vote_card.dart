@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/open_url.dart';
 import '../../../data/models/models.dart';
+import 'vote_decision_style.dart';
 
 /// Jedno głosowanie w historii radnego.
 class VoteCard extends StatelessWidget {
@@ -96,7 +97,9 @@ class _ExpandableSummaryState extends State<_ExpandableSummary> {
   Widget build(BuildContext context) {
     final summary = widget.summary;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      // stretch: Wrap dostaje PEŁNĄ szerokość karty. Przy `start` miałby
+      // szerokość swojej zawartości i spaceBetween nie miałby czego rozsunąć.
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Wrap, nie Row: przy wąskim ekranie lub dużej czcionce (ustawienia
         // dostępności) „Źródło” przejdzie do nowej linii zamiast overflow.
@@ -131,21 +134,6 @@ class _ExpandableSummaryState extends State<_ExpandableSummary> {
   }
 }
 
-/// Kolor + ikona dla decyzji. Trzymamy to w warstwie UI (nie w enumie
-/// w models.dart), bo model nie powinien zależeć od Fluttera.
-({Color color, IconData icon}) _decisionStyle(VoteDecision d, Brightness b) {
-  final dark = b == Brightness.dark;
-  // W ciemnym motywie jaśniejsze odcienie – inaczej tekst ginie w tle.
-  Color pick(MaterialColor c) => dark ? c.shade300 : c.shade800;
-  return switch (d) {
-    VoteDecision.forVote => (color: pick(Colors.green), icon: Icons.thumb_up_alt_outlined),
-    VoteDecision.against => (color: pick(Colors.red), icon: Icons.thumb_down_alt_outlined),
-    VoteDecision.abstain => (color: pick(Colors.amber), icon: Icons.remove_circle_outline),
-    VoteDecision.absent => (color: pick(Colors.grey), icon: Icons.person_off_outlined),
-    VoteDecision.unknown => (color: pick(Colors.grey), icon: Icons.help_outline),
-  };
-}
-
 class _DecisionBadge extends StatelessWidget {
   const _DecisionBadge({required this.decision});
 
@@ -153,8 +141,13 @@ class _DecisionBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = _decisionStyle(decision, Theme.of(context).brightness);
-    return _Badge(color: style.color, icon: style.icon, label: decision.label, strong: true);
+    final style = VoteDecisionStyle.of(decision);
+    return _Badge(
+      color: style.color(Theme.of(context).brightness),
+      icon: style.icon,
+      label: decision.label,
+      strong: true,
+    );
   }
 }
 
@@ -175,8 +168,11 @@ class _ResultBadge extends StatelessWidget {
   }
 }
 
-/// Plakietka: kolor + ikona + tekst. Ikona jest ważna – sam kolor nie
-/// wystarczy osobom z daltonizmem (czerwony/zielony).
+/// Plakietka: kolor + ikona + tekst. Ikona i podpis są obowiązkowe – sam kolor
+/// nie wystarczy osobom z daltonizmem.
+///
+/// Tekst ma ZWYKŁY kolor tekstu, nie kolor decyzji: żółty napis na jasnym tle
+/// ma kontrast ~1.9:1 (nieczytelny). Kolor niosą ikona i tło plakietki.
 class _Badge extends StatelessWidget {
   const _Badge({required this.color, required this.icon, required this.label, this.strong = false});
 
@@ -192,7 +188,7 @@ class _Badge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: strong ? 0.16 : 0.08),
+        color: color.withValues(alpha: strong ? 0.18 : 0.08),
         borderRadius: BorderRadius.circular(16),
         border: strong ? null : Border.all(color: color.withValues(alpha: 0.4)),
       ),
@@ -201,7 +197,7 @@ class _Badge extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: color),
           const SizedBox(width: 6),
-          Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
         ],
       ),
     );

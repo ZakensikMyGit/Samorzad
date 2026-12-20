@@ -18,4 +18,12 @@ abstract interface class CouncilRepository {
     required DateTime from,
     required DateTime to,
   });
+
+  /// Statystyki mandatu (obecność, rozkład decyzji, zgodność z klubem
+  /// i z wynikiem) w tym samym zakresie dat co historia.
+  Future<CouncillorStats> getCouncillorStats(
+    String mandateId, {
+    required DateTime from,
+    required DateTime to,
+  });
 }

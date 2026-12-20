@@ -69,3 +69,13 @@ final voteHistoryProvider =
   final range = await ref.watch(effectiveVoteDateRangeProvider(mandateId).future);
   return repo.getVoteHistory(mandateId, from: range.start, to: range.end);
 });
+
+/// Statystyki w tym samym zakresie co historia – jeden filtr dat steruje oboma.
+/// Osobny provider (a nie liczenie z voteHistoryProvider w UI), bo zgodność
+/// z klubem wymaga głosów INNYCH radnych, których historia nie zawiera.
+final councillorStatsProvider =
+    FutureProvider.autoDispose.family<CouncillorStats, String>((ref, mandateId) async {
+  final repo = ref.watch(councilRepositoryProvider);
+  final range = await ref.watch(effectiveVoteDateRangeProvider(mandateId).future);
+  return repo.getCouncillorStats(mandateId, from: range.start, to: range.end);
+});

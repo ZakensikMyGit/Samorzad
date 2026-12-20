@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:jawny_samorzad/app.dart';
+import 'package:jawny_samorzad/features/councillor_profile/councillor_profile_providers.dart';
 
 void main() {
   // rootBundle zapamiętuje wczytane pliki MIĘDZY testami. Drugi test dostałby
@@ -23,26 +24,28 @@ void main() {
     expect(find.byType(ListTile), findsWidgets);
   });
 
-  testWidgets('Kliknięcie radnego otwiera profil z historią głosowań', (tester) async {
-    // Wysoki "telefon", żeby pierwsze karty zmieściły się bez przewijania.
+  /// Otwiera profil Jana Przykładowego na wysokim "telefonie".
+  Future<void> openJan(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(const ProviderScope(child: JawnySamorzadApp()));
     await tester.pumpAndSettle();
-
     await tester.tap(find.text('Jan Przykładowy'));
     await tester.pumpAndSettle();
+  }
 
-    // Nagłówek
+  testWidgets('Profil: nagłówek i domyślna zakładka „Głosowania”', (tester) async {
+    await openJan(tester);
+
+    // Nagłówek – zawsze widoczny, nad zakładkami.
     expect(find.text('Profil radnego'), findsOneWidget);
     expect(find.text('Klub Radnych Przykładowy A'), findsOneWidget);
     expect(find.text('Mandat od 07.05.2024 · Okręg nr 1'), findsOneWidget);
 
-    // Historia: domyślny zakres = cały mandat, więc wszystkie 3 głosowania.
-    expect(find.text('Historia głosowań (3)'), findsOneWidget);
-    // Najnowsze pierwsze → na górze uchwała z września 2025.
+    // Domyślny zakres = cały mandat → 3 głosowania, najnowsze pierwsze.
+    expect(find.text('3 głosowania'), findsOneWidget);
     expect(
       find.text('Za 19 · Przeciw 0 · Wstrzymało się 1 (20 głosujących)'),
       findsOneWidget,
@@ -55,5 +58,52 @@ void main() {
     await tester.tap(find.text('Pokaż streszczenie').first);
     await tester.pumpAndSettle();
     expect(find.text(summary), findsOneWidget);
+  });
+
+  testWidgets('Zakładki „Statystyki” i „Szczegóły”', (tester) async {
+    await openJan(tester);
+
+    await tester.tap(find.text('Statystyki'));
+    await tester.pumpAndSettle();
+    expect(find.text('Obecność'), findsOneWidget);
+    expect(find.text('67%'), findsWidgets); // zgodność z klubem 2/3 + segment „Za”
+
+    // Drzewo semantyki (to, co czyta TalkBack/VoiceOver) jest w testach
+    // domyślnie wyłączone – włączamy je na czas tego sprawdzenia.
+    final semantics = tester.ensureSemantics();
+    await tester.pump(); // drzewo semantyki buduje się w kolejnej klatce
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Rozkład głosów: Za 2 \(67%\), Przeciw 1 \(33%\)$')),
+      findsOneWidget,
+    );
+    semantics.dispose();
+
+    await tester.tap(find.text('Szczegóły'));
+    await tester.pumpAndSettle();
+    expect(find.text('Komisja Budżetu i Finansów – przewodniczący/a'), findsOneWidget);
+    expect(find.text('2024 – na początek kadencji'), findsOneWidget);
+  });
+
+  testWidgets('Wybrany zakres dat przetrwa przejście do „Szczegółów”', (tester) async {
+    await openJan(tester);
+
+    // Ustawiamy zakres tak, jak zrobiłby to kalendarz: przez provider.
+    final container = ProviderScope.containerOf(tester.element(find.byType(TabBarView)));
+    container.read(voteDateRangeProvider('mandate-001').notifier).setRange(
+          DateTimeRange(start: DateTime(2025, 9, 1), end: DateTime(2025, 12, 31)),
+        );
+    await tester.pumpAndSettle();
+    expect(find.text('1 głosowanie'), findsOneWidget);
+
+    // „Szczegóły” nie obserwują zakresu. Bez _KeepAlive zakładka „Głosowania”
+    // zniknęłaby z drzewa, provider autoDispose straciłby słuchaczy
+    // i po powrocie zakres wróciłby do domyślnego (3 głosowania).
+    await tester.tap(find.text('Szczegóły'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Głosowania'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 głosowanie'), findsOneWidget);
+    expect(find.text('01.09.2025 – 31.12.2025'), findsOneWidget);
   });
 }
