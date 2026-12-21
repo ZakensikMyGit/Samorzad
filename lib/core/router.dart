@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/councillor_profile/councillor_profile_screen.dart';
 import '../features/councillors_list/councillors_list_screen.dart';
+import '../features/topics/topics_screen.dart';
 import '../features/voting_details/voting_details_screen.dart';
 
 /// Wszystkie ekrany aplikacji w jednym miejscu.
@@ -23,6 +24,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => CouncillorProfileScreen(
           mandateId: state.pathParameters['mandateId']!,
         ),
+      ),
+      GoRoute(
+        path: TopicsScreen.routePath,
+        builder: (context, state) => TopicsScreen(pickMode: state.uri.queryParameters['wybor'] == '1'),
       ),
       GoRoute(
         path: VotingDetailsScreen.routePath,

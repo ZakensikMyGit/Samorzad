@@ -1,8 +1,10 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../core/widgets/error_view.dart';
+import '../topics/topics_screen.dart';
 import 'councillors_list_provider.dart';
 import 'widgets/councillor_tile.dart';
 
@@ -22,6 +24,13 @@ class CouncillorsListScreen extends ConsumerWidget {
         title: Text(
           jurisdiction.value == null ? 'Radni' : 'Radni – ${jurisdiction.value!.name}',
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Moje tematy',
+            icon: const Icon(Icons.bookmarks_outlined),
+            onPressed: () => context.push(TopicsScreen.routePath),
+          ),
+        ],
       ),
       // AsyncValue ma zawsze jeden z trzech stanów – .when wymusza obsługę każdego.
       body: councillors.when(

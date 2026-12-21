@@ -3,8 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:jawny_samorzad/app.dart';
 import 'package:jawny_samorzad/features/councillor_profile/councillor_profile_providers.dart';
+
+import 'helpers/test_app.dart';
 
 void main() {
   // rootBundle zapamiętuje wczytane pliki MIĘDZY testami. Drugi test dostałby
@@ -14,7 +15,7 @@ void main() {
 
   testWidgets('Start aplikacji pokazuje listę radnych Świnoujścia', (tester) async {
     // Tak samo jak w main.dart: ProviderScope musi owijać aplikację.
-    await tester.pumpWidget(const ProviderScope(child: JawnySamorzadApp()));
+    await tester.pumpWidget(testApp());
 
     // pumpAndSettle "przewija czas", aż skończą się animacje i Future
     // (wczytanie JSON-a z assets, providery).
@@ -30,7 +31,7 @@ void main() {
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const ProviderScope(child: JawnySamorzadApp()));
+    await tester.pumpWidget(testApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jan Przykładowy'));
     await tester.pumpAndSettle();
@@ -129,6 +130,79 @@ void main() {
     expect(find.text('3 głosowania'), findsOneWidget);
     // Stan z providera wraca też do pola tekstowego.
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+  });
+
+  testWidgets('Ulubione tematy: chip filtruje, gwiazdka zapisuje hasło jako temat', (tester) async {
+    await openJan(tester);
+
+    // Rząd tematów przewija się w poziomie – jak użytkownik, najpierw
+    // przewijamy do chipa, inaczej tap trafiłby poza ekran.
+    Future<void> tapChip(String label) async {
+      final chip = find.widgetWithText(FilterChip, label);
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+    }
+
+    // Gotowy temat z pierwszego uruchomienia.
+    await tapChip('Parkowanie i drogi');
+    expect(find.text('1 z 3 głosowań'), findsOneWidget);
+    await tapChip('Parkowanie i drogi'); // drugie kliknięcie odznacza
+    expect(find.text('3 głosowania'), findsOneWidget);
+
+    // Wpisane hasło -> „Zapisz jako temat” -> nowy chip, od razu wybrany.
+    await tester.enterText(find.byType(TextField), 'organizacjami');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Zapisz jako temat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Zapisz jako temat'), findsWidgets); // tytuł okna
+    await tester.tap(find.text('Zapisz'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(FilterChip, 'Organizacjami'), findsOneWidget);
+    expect(tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Organizacjami')).selected, isTrue);
+    expect(find.text('1 z 3 głosowań'), findsOneWidget);
+    // Hasło przeszło do tematu, więc pole wyszukiwania jest puste.
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+  });
+
+  testWidgets('„Moje tematy” z profilu: kliknięcie tematu wraca i filtruje', (tester) async {
+    await openJan(tester);
+
+    await tester.tap(find.text('Moje tematy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Wybierz temat'), findsOneWidget); // tryb wyboru
+
+    await tester.tap(find.text('Parkowanie i drogi'));
+    await tester.pumpAndSettle();
+
+    // Z powrotem w profilu, temat włączony.
+    expect(find.text('Profil radnego'), findsOneWidget);
+    expect(tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Parkowanie i drogi')).selected, isTrue);
+    expect(find.text('1 z 3 głosowań'), findsOneWidget);
+
+    // Wybrany temat jest pierwszy po „Moich tematach” – widoczny bez przewijania.
+    final chips = tester.widgetList<FilterChip>(find.byType(FilterChip)).map((c) => (c.label as Text).data);
+    expect(chips.first, 'Parkowanie i drogi');
+  });
+
+  testWidgets('„Moje tematy”: usunięcie i cofnięcie', (tester) async {
+    await tester.pumpWidget(testApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Moje tematy'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Oświata'), findsOneWidget);
+    await tester.tap(find.byTooltip('Usuń temat „Oświata”'));
+    await tester.pumpAndSettle();
+    expect(find.text('Oświata'), findsNothing);
+    expect(find.text('Usunięto „Oświata”'), findsOneWidget);
+
+    await tester.tap(find.text('Cofnij'));
+    await tester.pumpAndSettle();
+    // Wraca na to samo (pierwsze) miejsce.
+    final titles = tester.widgetList<ListTile>(find.byType(ListTile)).map((t) => (t.title! as Text).data);
+    expect(titles.first, 'Oświata');
   });
 
   testWidgets('Wybrany zakres dat przetrwa przejście do „Szczegółów”', (tester) async {

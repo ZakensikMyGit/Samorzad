@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart' show DateTimeRange;
 import '../../core/providers.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/models.dart';
+import '../topics/topic.dart';
+import '../topics/topics_providers.dart';
 
 // Wszystkie providery profilu są:
 //  • .family – osobna instancja dla każdego mandatId (profil A i B nie mieszają stanu),
@@ -74,7 +76,12 @@ final voteHistoryProvider =
 /// Filtry listy głosowań (poza zakresem dat). Niemutowalna klasa – zmiana
 /// filtra to NOWY obiekt, dzięki czemu Riverpod wie, że stan się zmienił.
 class VoteHistoryFilter {
-  const VoteHistoryFilter({this.query = '', this.decisions = const {}, this.resolutionsOnly = false});
+  const VoteHistoryFilter({
+    this.query = '',
+    this.decisions = const {},
+    this.resolutionsOnly = false,
+    this.topicId,
+  });
 
   /// Tekst z wyszukiwarki; każde słowo musi wystąpić w tytule (bez polskich znaków).
   final String query;
@@ -85,25 +92,44 @@ class VoteHistoryFilter {
   /// Tylko głosowania nad uchwałami (bez wniosków formalnych i porządku obrad).
   final bool resolutionsOnly;
 
-  bool get isActive => query.trim().isNotEmpty || decisions.isNotEmpty || resolutionsOnly;
+  /// Wybrany ulubiony temat. Trzymamy ID, a nie obiekt [Topic]: gdy użytkownik
+  /// zmieni słowa tematu, filtr od razu użyje nowej wersji.
+  final String? topicId;
 
+  bool get isActive =>
+      query.trim().isNotEmpty || decisions.isNotEmpty || resolutionsOnly || topicId != null;
+
+  // copyWith nie umie ustawić null („?? this.topicId” zostawiłoby stary temat),
+  // dlatego temat zmieniamy osobną metodą [withTopic].
   VoteHistoryFilter copyWith({String? query, Set<VoteDecision>? decisions, bool? resolutionsOnly}) =>
       VoteHistoryFilter(
         query: query ?? this.query,
         decisions: decisions ?? this.decisions,
         resolutionsOnly: resolutionsOnly ?? this.resolutionsOnly,
+        topicId: topicId,
+      );
+
+  VoteHistoryFilter withTopic(String? id) => VoteHistoryFilter(
+        query: query,
+        decisions: decisions,
+        resolutionsOnly: resolutionsOnly,
+        topicId: id,
       );
 
   /// Filtrowanie w pamięci, a nie nowe zapytanie do repozytorium: historia
   /// w wybranym zakresie dat jest już wczytana, a przefiltrowanie kilkuset
   /// elementów przy każdej literze trwa ułamek milisekundy.
-  List<VoteRecord> apply(List<VoteRecord> records) {
+  ///
+  /// [topic] – rozwiązany z [topicId] przez provider (null = bez tematu
+  /// albo temat został w międzyczasie usunięty).
+  List<VoteRecord> apply(List<VoteRecord> records, {Topic? topic}) {
     if (!isActive) return records;
     final words = foldForSearch(query).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     return [
       for (final r in records)
         if ((decisions.isEmpty || decisions.contains(r.decision)) &&
             (!resolutionsOnly || r.isResolutionVote) &&
+            (topic == null || topic.matches(r.title)) &&
             (words.isEmpty || _containsAll(foldForSearch(r.title), words)))
           r,
     ];
@@ -130,6 +156,12 @@ class VoteHistoryFilterNotifier extends Notifier<VoteHistoryFilter> {
 
   void setResolutionsOnly(bool value) => state = state.copyWith(resolutionsOnly: value);
 
+  /// Kliknięcie wybranego tematu jeszcze raz go odznacza.
+  void toggleTopic(String id) => state = state.withTopic(state.topicId == id ? null : id);
+
+  /// Wybór z ekranu „Moje tematy” – zawsze włącza (bez odznaczania).
+  void selectTopic(String id) => state = state.withTopic(id);
+
   void clear() => state = const VoteHistoryFilter();
 }
 
@@ -145,7 +177,9 @@ final voteHistoryFilterProvider = NotifierProvider.autoDispose
 final filteredVoteHistoryProvider =
     Provider.autoDispose.family<AsyncValue<List<VoteRecord>>, String>((ref, mandateId) {
   final filter = ref.watch(voteHistoryFilterProvider(mandateId));
-  return ref.watch(voteHistoryProvider(mandateId)).whenData(filter.apply);
+  final topics = ref.watch(topicsProvider).value ?? const <Topic>[];
+  final topic = topics.where((t) => t.id == filter.topicId).firstOrNull;
+  return ref.watch(voteHistoryProvider(mandateId)).whenData((l) => filter.apply(l, topic: topic));
 });
 
 /// Statystyki w tym samym zakresie co historia – jeden filtr dat steruje oboma.
