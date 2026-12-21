@@ -7,7 +7,8 @@ import '../councillor_profile_providers.dart';
 import 'vote_card.dart';
 
 /// Zakładka „Głosowania”: licznik + lista kart.
-/// Zakres dat ustawia [DateRangeFilter] (wspólny ze statystykami).
+/// Zakres dat ustawia [DateRangeFilter] (wspólny ze statystykami),
+/// wyszukiwarkę i chipy – [VoteHistoryFilterBar] (tylko dla listy).
 ///
 /// Zwraca SLIVER (fragment CustomScrollView), a nie zwykły widget. Dzięki temu
 /// karty budują się leniwie – tylko te widoczne na ekranie – nawet przy
@@ -20,8 +21,16 @@ class VoteHistorySection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final history = ref.watch(voteHistoryProvider(mandateId));
-    final count = history.value?.length;
+    final history = ref.watch(filteredVoteHistoryProvider(mandateId));
+    final filter = ref.watch(voteHistoryFilterProvider(mandateId));
+    final shown = history.value?.length;
+    // Liczba PRZED filtrami – do napisu „12 z 459 głosowań”.
+    final total = ref.watch(voteHistoryProvider(mandateId)).value?.length;
+    final countLabel = switch ((shown, total)) {
+      (final s?, final t?) when filter.isActive => '$s z ${votingsCountGenitive(t)}',
+      (final s?, _) => votingsCount(s),
+      _ => '',
+    };
 
     return SliverMainAxisGroup(
       slivers: [
@@ -30,7 +39,7 @@ class VoteHistorySection extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
             // Tytuł mówi zakładka „Głosowania” – tu tylko liczba w zakresie.
             child: Text(
-              count == null ? '' : votingsCount(count),
+              countLabel,
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
@@ -42,6 +51,24 @@ class VoteHistorySection extends ConsumerWidget {
         switch (history) {
           // Kolejność ma znaczenie: AsyncValue przy przeładowaniu ma JEDNOCZEŚNIE
           // stare dane i isLoading = true, więc najpierw sprawdzamy dane.
+          // Pusto przez filtry ≠ pusto w okresie: w pierwszym przypadku dajemy
+          // jedno kliknięcie, żeby wrócić do pełnej listy.
+          AsyncValue(:final value?) when value.isEmpty && filter.isActive => SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  children: [
+                    const Text('Brak głosowań pasujących do filtrów.'),
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: ref.read(voteHistoryFilterProvider(mandateId).notifier).clear,
+                      icon: const Icon(Icons.filter_alt_off),
+                      label: const Text('Wyczyść filtry'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           AsyncValue(:final value?) when value.isEmpty => const SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.all(32),

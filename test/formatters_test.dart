@@ -13,4 +13,8 @@ void main() {
     expect(comparePolish('Nowak', 'Nowakowska'), lessThan(0));
     expect(comparePolish('nowak', 'Nowak'), 0);
   });
+
+  test('foldForSearch: małe litery, bez polskich znaków', () {
+    expect(foldForSearch('Budżet ŁÓDŹ, Świnoujście'), 'budzet lodz, swinoujscie');
+  });
 }

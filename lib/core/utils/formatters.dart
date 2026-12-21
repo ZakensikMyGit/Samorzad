@@ -75,3 +75,23 @@ String votingsCount(int n) {
           : 'głosowań';
   return '$n $form';
 }
+
+/// Dopełniacz, po „z”/„w”: „2 z 3 głosowań”, „1 z 1 głosowania”.
+/// Wszystkie formy to „głosowań”, poza 1 („głosowania”).
+String votingsCountGenitive(int n) => n == 1 ? '1 głosowania' : '$n głosowań';
+
+const _diacritics = {
+  'ą': 'a', 'ć': 'c', 'ę': 'e', 'ł': 'l', 'ń': 'n', //
+  'ó': 'o', 'ś': 's', 'ź': 'z', 'ż': 'z',
+};
+
+/// Tekst do porównań w wyszukiwarce: małe litery, bez polskich znaków.
+/// Na telefonie łatwiej wpisać „budzet” niż „budżet” – oba mają się znaleźć.
+String foldForSearch(String s) {
+  final lower = s.toLowerCase();
+  final out = StringBuffer();
+  for (final ch in lower.split('')) {
+    out.write(_diacritics[ch] ?? ch);
+  }
+  return out.toString();
+}

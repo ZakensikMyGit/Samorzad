@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show DateTimeRange;
 
 import '../../core/providers.dart';
+import '../../core/utils/formatters.dart';
 import '../../data/models/models.dart';
 
 // Wszystkie providery profilu są:
@@ -68,6 +69,83 @@ final voteHistoryProvider =
   final repo = ref.watch(councilRepositoryProvider);
   final range = await ref.watch(effectiveVoteDateRangeProvider(mandateId).future);
   return repo.getVoteHistory(mandateId, from: range.start, to: range.end);
+});
+
+/// Filtry listy głosowań (poza zakresem dat). Niemutowalna klasa – zmiana
+/// filtra to NOWY obiekt, dzięki czemu Riverpod wie, że stan się zmienił.
+class VoteHistoryFilter {
+  const VoteHistoryFilter({this.query = '', this.decisions = const {}, this.resolutionsOnly = false});
+
+  /// Tekst z wyszukiwarki; każde słowo musi wystąpić w tytule (bez polskich znaków).
+  final String query;
+
+  /// Pokazywane decyzje radnego. Pusty zbiór = wszystkie.
+  final Set<VoteDecision> decisions;
+
+  /// Tylko głosowania nad uchwałami (bez wniosków formalnych i porządku obrad).
+  final bool resolutionsOnly;
+
+  bool get isActive => query.trim().isNotEmpty || decisions.isNotEmpty || resolutionsOnly;
+
+  VoteHistoryFilter copyWith({String? query, Set<VoteDecision>? decisions, bool? resolutionsOnly}) =>
+      VoteHistoryFilter(
+        query: query ?? this.query,
+        decisions: decisions ?? this.decisions,
+        resolutionsOnly: resolutionsOnly ?? this.resolutionsOnly,
+      );
+
+  /// Filtrowanie w pamięci, a nie nowe zapytanie do repozytorium: historia
+  /// w wybranym zakresie dat jest już wczytana, a przefiltrowanie kilkuset
+  /// elementów przy każdej literze trwa ułamek milisekundy.
+  List<VoteRecord> apply(List<VoteRecord> records) {
+    if (!isActive) return records;
+    final words = foldForSearch(query).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    return [
+      for (final r in records)
+        if ((decisions.isEmpty || decisions.contains(r.decision)) &&
+            (!resolutionsOnly || r.isResolutionVote) &&
+            (words.isEmpty || _containsAll(foldForSearch(r.title), words)))
+          r,
+    ];
+  }
+
+  static bool _containsAll(String text, List<String> words) => words.every(text.contains);
+}
+
+class VoteHistoryFilterNotifier extends Notifier<VoteHistoryFilter> {
+  VoteHistoryFilterNotifier(this.mandateId);
+
+  final String mandateId;
+
+  @override
+  VoteHistoryFilter build() => const VoteHistoryFilter();
+
+  void setQuery(String query) => state = state.copyWith(query: query);
+
+  void toggleDecision(VoteDecision d) {
+    final next = {...state.decisions};
+    if (!next.remove(d)) next.add(d);
+    state = state.copyWith(decisions: next);
+  }
+
+  void setResolutionsOnly(bool value) => state = state.copyWith(resolutionsOnly: value);
+
+  void clear() => state = const VoteHistoryFilter();
+}
+
+final voteHistoryFilterProvider = NotifierProvider.autoDispose
+    .family<VoteHistoryFilterNotifier, VoteHistoryFilter, String>(VoteHistoryFilterNotifier.new);
+
+/// Historia po filtrach. Zwykły Provider (nie FutureProvider) – nic tu nie
+/// czekamy, tylko przekształcamy AsyncValue. `whenData` zachowuje stan
+/// ładowania i błędu, więc ekran nadal pokaże pasek przy przeładowaniu.
+///
+/// Statystyki celowo NIE korzystają z filtrów: „Obecność” nie może zmieniać
+/// się od tego, co ktoś wpisał w wyszukiwarkę. Filtruje tylko lista.
+final filteredVoteHistoryProvider =
+    Provider.autoDispose.family<AsyncValue<List<VoteRecord>>, String>((ref, mandateId) {
+  final filter = ref.watch(voteHistoryFilterProvider(mandateId));
+  return ref.watch(voteHistoryProvider(mandateId)).whenData(filter.apply);
 });
 
 /// Statystyki w tym samym zakresie co historia – jeden filtr dat steruje oboma.

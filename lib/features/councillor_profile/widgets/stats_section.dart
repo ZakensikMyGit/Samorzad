@@ -273,7 +273,7 @@ class _MeterRow extends StatelessWidget {
     return Semantics(
       label: value == null
           ? '$label: brak danych'
-          : '$label: ${_pct(value)}, ${ratio.part} z ${_votingsLabel(ratio.whole)}',
+          : '$label: ${_pct(value)}, ${ratio.part} z ${votingsCountGenitive(ratio.whole)}',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
@@ -308,7 +308,7 @@ class _MeterRow extends StatelessWidget {
             Text(
               value == null
                   ? 'brak porównywalnych głosowań'
-                  : '${ratio.part} z ${_votingsLabel(ratio.whole)}',
+                  : '${ratio.part} z ${votingsCountGenitive(ratio.whole)}',
               style: secondary,
             ),
           ],
@@ -341,7 +341,3 @@ class _Definition extends StatelessWidget {
 }
 
 String _pct(double v) => '${(v * 100).round()}%';
-
-/// Polska odmiana: 1 głosowania, 2–4 głosowań… – w dopełniaczu po „z”/„w”
-/// wszystkie formy to „głosowań”, poza 1 („głosowania”).
-String _votingsLabel(int n) => n == 1 ? '1 głosowania' : '$n głosowań';

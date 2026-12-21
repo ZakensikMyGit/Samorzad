@@ -7,6 +7,7 @@ import 'widgets/date_range_filter.dart';
 import 'widgets/details_panel.dart';
 import 'widgets/profile_header.dart';
 import 'widgets/stats_section.dart';
+import 'widgets/vote_history_filter_bar.dart';
 import 'widgets/vote_history_section.dart';
 
 /// Profil radnego: stały nagłówek + trzy zakładki
@@ -58,6 +59,9 @@ class CouncillorProfileScreen extends ConsumerWidget {
                               mandateId: mandateId,
                               mandateStart: d.summary.mandate.startDate,
                             ),
+                          ),
+                          SliverToBoxAdapter(
+                            child: VoteHistoryFilterBar(mandateId: mandateId),
                           ),
                           VoteHistorySection(mandateId: mandateId),
                           const SliverToBoxAdapter(child: SizedBox(height: 24)),

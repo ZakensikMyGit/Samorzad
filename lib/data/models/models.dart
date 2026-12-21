@@ -370,6 +370,15 @@ class VoteRecord {
 
   String get title => resolution?.title ?? voting.subject;
   String? get sourceUrl => voting.sourceUrl ?? resolution?.sourceUrl;
+
+  /// Głosowanie nad uchwałą (a nie wniosek formalny, poprawka czy porządek obrad).
+  /// Z powiązaną uchwałą – na pewno; bez niej rozpoznajemy po tytule z BIP,
+  /// który zaczyna się od „[nr punktu.] Podjęcie uchwały…” albo
+  /// „Głosowanie nad podjęciem uchwały…”. „Wprowadzenie do porządku obrad
+  /// projektu uchwały” to NIE jest głosowanie nad uchwałą – tylko nad porządkiem.
+  bool get isResolutionVote => resolution != null || _resolutionSubject.hasMatch(voting.subject);
+
+  static final _resolutionSubject = RegExp(r'^\s*(\d+\.\s*)?(głosowanie nad\s+)?podjęci\w* uchwał', caseSensitive: false);
 }
 
 /// Ekran jednego głosowania: wynik i jak głosował każdy radny.

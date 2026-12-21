@@ -109,6 +109,28 @@ void main() {
     expect(find.text('Mandat od 07.05.2024 · Okręg nr 4'), findsOneWidget);
   });
 
+  testWidgets('Wyszukiwarka zawęża listę; „Wyczyść filtry” ją przywraca', (tester) async {
+    await openJan(tester);
+
+    await tester.enterText(find.byType(TextField), 'parkowania');
+    await tester.pumpAndSettle();
+    expect(find.text('1 z 3 głosowań'), findsOneWidget);
+    expect(
+      find.text('Projekt uchwały w sprawie podwyższenia opłat za strefę płatnego parkowania'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextField), 'nie ma takiego tytułu');
+    await tester.pumpAndSettle();
+    expect(find.text('Brak głosowań pasujących do filtrów.'), findsOneWidget);
+
+    await tester.tap(find.text('Wyczyść filtry'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 głosowania'), findsOneWidget);
+    // Stan z providera wraca też do pola tekstowego.
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+  });
+
   testWidgets('Wybrany zakres dat przetrwa przejście do „Szczegółów”', (tester) async {
     await openJan(tester);
 
