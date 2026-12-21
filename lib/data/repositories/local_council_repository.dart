@@ -29,11 +29,7 @@ class LocalCouncilRepository implements CouncilRepository {
         .where((m) => currentTermIds.contains(m.termId) && m.isActive)
         .map((m) => _summary(db, m))
         .toList()
-      // Polski alfabet (nie kody Unicode); przy tym samym nazwisku – imię.
-      ..sort((a, b) {
-        final byLast = comparePolish(a.person.lastName, b.person.lastName);
-        return byLast != 0 ? byLast : comparePolish(a.person.firstName, b.person.firstName);
-      });
+      ..sort(_byName);
     return result;
   }
 
@@ -75,6 +71,30 @@ class LocalCouncilRepository implements CouncilRepository {
         ),
     ]..sort((a, b) => b.voting.votedAt.compareTo(a.voting.votedAt));
     return records;
+  }
+
+  @override
+  Future<VotingDetails> getVotingDetails(String votingId) async {
+    final db = await _ds.load();
+    final voting = db.votings.firstWhere((v) => v.id == votingId);
+    final mandatesById = {for (final m in db.mandates) m.id: m};
+
+    final byDecision = <VoteDecision, List<CouncillorSummary>>{};
+    for (final vote in db.votes.where((v) => v.votingId == votingId)) {
+      final mandate = mandatesById[vote.mandateId];
+      if (mandate == null) continue;
+      byDecision.putIfAbsent(vote.decision, () => []).add(_summary(db, mandate));
+    }
+    for (final group in byDecision.values) {
+      group.sort(_byName);
+    }
+
+    return VotingDetails(
+      voting: voting,
+      session: db.sessions.firstWhere((s) => s.id == voting.sessionId),
+      resolution: db.resolutions.where((r) => r.id == voting.resolutionId).firstOrNull,
+      byDecision: byDecision,
+    );
   }
 
   @override
@@ -161,6 +181,12 @@ class LocalCouncilRepository implements CouncilRepository {
     final sorted = counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     if (sorted.length > 1 && sorted[0].value == sorted[1].value) return null;
     return sorted.first.key;
+  }
+
+  /// Polski alfabet (nie kody Unicode); przy tym samym nazwisku – imię.
+  static int _byName(CouncillorSummary a, CouncillorSummary b) {
+    final byLast = comparePolish(a.person.lastName, b.person.lastName);
+    return byLast != 0 ? byLast : comparePolish(a.person.firstName, b.person.firstName);
   }
 
   CouncillorSummary _summary(LocalDb db, Mandate m) => CouncillorSummary(

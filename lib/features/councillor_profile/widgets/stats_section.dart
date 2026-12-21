@@ -5,7 +5,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../data/models/models.dart';
 import '../councillor_profile_providers.dart';
-import 'vote_decision_style.dart';
+import '../../../core/widgets/vote_decision_style.dart';
 
 /// „Statystyki”: rozkład decyzji (segmentowany pasek) + trzy wskaźniki
 /// procentowe (lista mierników). Liczone w zakresie z [DateRangeFilter].

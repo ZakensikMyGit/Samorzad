@@ -19,6 +19,9 @@ abstract interface class CouncilRepository {
     required DateTime to,
   });
 
+  /// Jedno głosowanie z imienną listą głosów wszystkich radnych.
+  Future<VotingDetails> getVotingDetails(String votingId);
+
   /// Statystyki mandatu (obecność, rozkład decyzji, zgodność z klubem
   /// i z wynikiem) w tym samym zakresie dat co historia.
   Future<CouncillorStats> getCouncillorStats(

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/models/models.dart';
+import '../../data/models/models.dart';
 
 /// Kolor + ikona każdej decyzji – JEDNO źródło dla kart głosowań i statystyk,
 /// żeby „Za” wszędzie wyglądało tak samo.

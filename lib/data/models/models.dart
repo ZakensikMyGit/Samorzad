@@ -372,6 +372,27 @@ class VoteRecord {
   String? get sourceUrl => voting.sourceUrl ?? resolution?.sourceUrl;
 }
 
+/// Ekran jednego głosowania: wynik i jak głosował każdy radny.
+class VotingDetails {
+  final Voting voting;
+  final Session session;
+  final Resolution? resolution;
+
+  /// Radni z imiennym głosem, pogrupowani wg decyzji; w grupie alfabetycznie.
+  final Map<VoteDecision, List<CouncillorSummary>> byDecision;
+
+  const VotingDetails({required this.voting, required this.session, this.resolution, required this.byDecision});
+
+  String get title => resolution?.title ?? voting.subject;
+  String? get sourceUrl => voting.sourceUrl ?? resolution?.sourceUrl;
+
+  /// Ile osób ma imienny głos – do porównania z sumami ze źródła.
+  int get namedCount => byDecision.values.fold(0, (a, l) => a + l.length);
+
+  /// Uprawnieni wg sum ze źródła (głosujący + nieobecni).
+  int get expectedCount => voting.votesCast + voting.votesAbsent;
+}
+
 /// Ułamek „part z whole”. Trzymamy obie liczby, a nie sam procent,
 /// bo „100%” z 1 głosowania to co innego niż „100%” z 200 – UI pokazuje obie.
 class Ratio {

@@ -1,12 +1,13 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/router.dart';
 
-class JawnySamorzadApp extends StatelessWidget {
+class JawnySamorzadApp extends ConsumerWidget {
   const JawnySamorzadApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'Jawny Samorząd',
       debugShowCheckedModeBanner: false,
@@ -26,7 +27,7 @@ class JawnySamorzadApp extends StatelessWidget {
         brightness: Brightness.dark,
         useMaterial3: true,
       ),
-      routerConfig: appRouter,
+      routerConfig: ref.watch(routerProvider),
     );
   }
 }

@@ -1,11 +1,14 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/open_url.dart';
 import '../../../data/models/models.dart';
-import 'vote_decision_style.dart';
+import '../../../core/widgets/vote_badges.dart';
+import '../../voting_details/voting_details_screen.dart';
 
-/// Jedno głosowanie w historii radnego.
+/// Jedno głosowanie w historii radnego. Kliknięcie otwiera szczegóły
+/// głosowania (jak głosowali wszyscy radni).
 class VoteCard extends StatelessWidget {
   const VoteCard({super.key, required this.record});
 
@@ -29,43 +32,50 @@ class VoteCard extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(record.title, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(meta, style: theme.textTheme.bodySmall),
-            const SizedBox(height: 12),
-            // Wrap zamiast Row – na wąskim ekranie druga plakietka przejdzie
-            // do nowej linii zamiast powodować overflow.
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _DecisionBadge(decision: record.decision),
-                _ResultBadge(result: voting.result),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Za ${voting.votesFor} · Przeciw ${voting.votesAgainst} · '
-              'Wstrzymało się ${voting.votesAbstain} (${voting.votesCast} głosujących)',
-              style: theme.textTheme.bodyMedium,
-            ),
-            // „Pokaż streszczenie” i „Źródło” w jednym wierszu – karta jest niższa.
-            _ExpandableSummary(
-              summary: summary,
-              trailing: sourceUrl == null
-                  ? null
-                  : TextButton.icon(
-                      onPressed: () => openExternalUrl(context, sourceUrl),
-                      icon: const Icon(Icons.open_in_new, size: 18),
-                      label: const Text('Źródło'),
-                    ),
-            ),
-          ],
+      // clipBehavior: efekt „fali” po dotknięciu nie wychodzi poza zaokrąglone rogi.
+      clipBehavior: Clip.antiAlias,
+      // InkWell w Card, nie GestureDetector: daje wizualną reakcję na dotyk
+      // i jest dostępny dla czytników ekranu jako przycisk.
+      child: InkWell(
+        onTap: () => context.push(VotingDetailsScreen.location(voting.id)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(record.title, style: theme.textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text(meta, style: theme.textTheme.bodySmall),
+              const SizedBox(height: 12),
+              // Wrap zamiast Row – na wąskim ekranie druga plakietka przejdzie
+              // do nowej linii zamiast powodować overflow.
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  DecisionBadge(decision: record.decision),
+                  ResultBadge(result: voting.result),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Za ${voting.votesFor} · Przeciw ${voting.votesAgainst} · '
+                'Wstrzymało się ${voting.votesAbstain} (${voting.votesCast} głosujących)',
+                style: theme.textTheme.bodyMedium,
+              ),
+              // „Pokaż streszczenie” i „Źródło” w jednym wierszu – karta jest niższa.
+              _ExpandableSummary(
+                summary: summary,
+                trailing: sourceUrl == null
+                    ? null
+                    : TextButton.icon(
+                        onPressed: () => openExternalUrl(context, sourceUrl),
+                        icon: const Icon(Icons.open_in_new, size: 18),
+                        label: const Text('Źródło'),
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -130,76 +140,6 @@ class _ExpandableSummaryState extends State<_ExpandableSummary> {
               : const SizedBox(width: double.infinity),
         ),
       ],
-    );
-  }
-}
-
-class _DecisionBadge extends StatelessWidget {
-  const _DecisionBadge({required this.decision});
-
-  final VoteDecision decision;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = VoteDecisionStyle.of(decision);
-    return _Badge(
-      color: style.color(Theme.of(context).brightness),
-      icon: style.icon,
-      label: decision.label,
-      strong: true,
-    );
-  }
-}
-
-class _ResultBadge extends StatelessWidget {
-  const _ResultBadge({required this.result});
-
-  final VotingResult result;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final (color, icon) = switch (result) {
-      VotingResult.adopted => (scheme.primary, Icons.check_circle_outline),
-      VotingResult.rejected => (scheme.error, Icons.cancel_outlined),
-      VotingResult.unknown => (scheme.outline, Icons.help_outline),
-    };
-    return _Badge(color: color, icon: icon, label: result.label);
-  }
-}
-
-/// Plakietka: kolor + ikona + tekst. Ikona i podpis są obowiązkowe – sam kolor
-/// nie wystarczy osobom z daltonizmem.
-///
-/// Tekst ma ZWYKŁY kolor tekstu, nie kolor decyzji: żółty napis na jasnym tle
-/// ma kontrast ~1.9:1 (nieczytelny). Kolor niosą ikona i tło plakietki.
-class _Badge extends StatelessWidget {
-  const _Badge({required this.color, required this.icon, required this.label, this.strong = false});
-
-  final Color color;
-  final IconData icon;
-  final String label;
-
-  /// Decyzja radnego – wyraźniejsze tło niż status uchwały.
-  final bool strong;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: strong ? 0.18 : 0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: strong ? null : Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: 6),
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        ],
-      ),
     );
   }
 }

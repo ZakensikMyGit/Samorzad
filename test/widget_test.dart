@@ -84,6 +84,31 @@ void main() {
     expect(find.text('2024 – na początek kadencji'), findsOneWidget);
   });
 
+  testWidgets('Karta głosowania → kto jak głosował → profil innego radnego', (tester) async {
+    await openJan(tester);
+
+    // Najnowsze głosowanie (XVIII sesja) jest pierwsze na liście.
+    await tester.tap(find.text('W sprawie przyjęcia programu współpracy z organizacjami '
+        'pozarządowymi na 2026 rok'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Głosowanie'), findsOneWidget); // tytuł AppBar
+    expect(find.textContaining('Sesja XVIII · 25.09.2025'), findsOneWidget);
+    expect(find.text('Za 19 · Przeciw 0 · Wstrzymało się 1 · Nieobecni 1'), findsOneWidget);
+    expect(find.text('Imienne głosy w źródle: 4 z 21 radnych.'), findsOneWidget);
+
+    // Grupy w kolejności palety; w grupie „Za” trzy osoby.
+    expect(find.text('Wstrzymali się'), findsOneWidget);
+    expect(find.text('Anna Testowa'), findsOneWidget);
+    expect(find.text('Ewa Próbna'), findsOneWidget);
+
+    // Nazwisko prowadzi do profilu tej osoby.
+    await tester.tap(find.text('Ewa Próbna'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profil radnego'), findsOneWidget);
+    expect(find.text('Mandat od 07.05.2024 · Okręg nr 4'), findsOneWidget);
+  });
+
   testWidgets('Wybrany zakres dat przetrwa przejście do „Szczegółów”', (tester) async {
     await openJan(tester);
 
