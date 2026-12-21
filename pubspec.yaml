@@ -63,6 +63,7 @@ flutter:
   # Dane testowe (fikcyjne) – cały folder, żeby nowe miasta nie wymagały zmian tutaj.
   assets:
     - assets/data/
+    - assets/data_private/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

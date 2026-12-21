@@ -5,10 +5,25 @@ import '../data/models/models.dart';
 import '../data/repositories/council_repository.dart';
 import '../data/repositories/local_council_repository.dart';
 
+/// Źródło danych wybierane przy uruchomieniu:
+///   flutter run                               -> dane fikcyjne (domyślnie)
+///   flutter run --dart-define=DATA_SOURCE=real -> dane z ETL (poza gitem)
+/// `const` = wartość wkompilowana w aplikację, nie da się jej zmienić w runtime.
+const dataSource = String.fromEnvironment('DATA_SOURCE', defaultValue: 'fake');
+
+const _assetPaths = {
+  'fake': 'assets/data/swinoujscie.json',
+  'real': 'assets/data_private/swinoujscie.json',
+};
+
 /// Jedyne miejsce, w którym decydujemy, skąd biorą się dane.
 /// Przy przejściu na Supabase zmienimy TYLKO tę linijkę.
 final councilRepositoryProvider = Provider<CouncilRepository>(
-  (ref) => LocalCouncilRepository(LocalJsonDataSource()),
+  (ref) => LocalCouncilRepository(
+    LocalJsonDataSource(
+      assetPath: _assetPaths[dataSource] ?? _assetPaths['fake']!,
+    ),
+  ),
 );
 
 /// Aktualnie wybrane miasto. Na razie na sztywno Świnoujście –

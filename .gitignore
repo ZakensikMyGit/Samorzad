@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Prawdziwe dane z BIP (nazwiska radnych) – tylko lokalnie, nigdy w repo.
+/assets/data_private/*
+!/assets/data_private/.gitkeep
+/tool/etl/.cache/
+__pycache__/
